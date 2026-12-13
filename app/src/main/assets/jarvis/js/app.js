@@ -75,6 +75,9 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function cleanAscii(s) {
+    return String(s == null ? '' : s).replace(/[^\x20-\x7E]/g, '').trim();
+  }
   function format(text) {
     return esc(text)
       .replace(/`([^`\n]+)`/g, '<code>$1</code>')
@@ -606,9 +609,9 @@
   function readForm() {
     return {
       provider: $('#provider').value,
-      baseUrl: $('#baseUrl').value.trim(),
-      model: $('#model').value.trim(),
-      apiKey: $('#apiKey').value.trim(),
+      baseUrl: cleanAscii($('#baseUrl').value),
+      model: cleanAscii($('#model').value),
+      apiKey: cleanAscii($('#apiKey').value),
       sttLang: $('#sttLang').value,
       city: $('#city').value.trim(),
       rate: Number($('#rate').value) || 1,

@@ -1034,7 +1034,8 @@ window.Brain = (function () {
   }
 
   async function askAI(text, history, cfg, onToken) {
-    var base = String(cfg.baseUrl || '').replace(/\/+$/, '');
+    var base = String(cfg.baseUrl || '').replace(/[^\x20-\x7E]/g, '').replace(/\/+$/, '');
+    var key = String(cfg.apiKey || '').replace(/[^\x20-\x7E]/g, '').trim();
     if (!base) throw new Error('no base URL');
     var sys = persona(cfg);
     var hint = moodHint(text);
@@ -1062,7 +1063,7 @@ window.Brain = (function () {
           signal: controller.signal,
           headers: Object.assign(
             { 'Content-Type': 'application/json' },
-            cfg.apiKey ? { Authorization: 'Bearer ' + cfg.apiKey } : {}
+            key ? { Authorization: 'Bearer ' + key } : {}
           ),
           body: JSON.stringify({
             model: models[mi],
