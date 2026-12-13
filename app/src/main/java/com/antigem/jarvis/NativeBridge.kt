@@ -10,12 +10,14 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
 import android.telephony.SmsManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 
 /**
  * JS bridge exposed to the bundled JARVIS web app as `window.JarvisNative`.
@@ -25,6 +27,17 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
 
     private val context: Context = activity
     private var recognizer: SpeechRecognizer? = null
+    private var tts: TextToSpeech? = null
+
+    init {
+        try {
+            tts = TextToSpeech(activity) { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    try { tts?.language = Locale("bn", "BD") } catch (e: Exception) {}
+                }
+            }
+        } catch (e: Exception) {}
+    }
 
     private fun main(block: () -> Unit) {
         Handler(Looper.getMainLooper()).post(block)
@@ -146,6 +159,31 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
     fun nativeSpeechAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
     @JavascriptInterface
+    fun speakNative(text: String, lang: String, pitch: Double, rate: Double) {
+        activity.runOnUiThread {
+            val engine = tts ?: return@runOnUiThread
+            try {
+                engine.setPitch(pitch.toFloat().coerceIn(0.5f, 2f))
+                engine.setSpeechRate(rate.toFloat().coerceIn(0.5f, 2f))
+                val locale = when {
+                    lang.startsWith("bn") -> Locale("bn", "BD")
+                    lang.startsWith("hi") -> Locale("hi", "IN")
+                    else -> Locale.US
+                }
+                if (engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) engine.language = locale
+                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-tts")
+            } catch (e: Exception) {}
+        }
+    }
+
+    @JavascriptInterface
+    fun stopNativeSpeech() {
+        activity.runOnUiThread {
+            try { tts?.stop() } catch (e: Exception) {}
+        }
+    }
+
+    @JavascriptInterface
     fun startVoiceInput(lang: String) {
         activity.runOnUiThread {
             try {
@@ -200,6 +238,8 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
     fun destroy() {
         try { recognizer?.destroy() } catch (e: Exception) {}
         recognizer = null
+        try { tts?.shutdown() } catch (e: Exception) {}
+        tts = null
     }
 
     @JavascriptInterface

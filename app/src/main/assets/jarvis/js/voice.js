@@ -107,9 +107,20 @@ window.Voice = (function () {
   function deviceSpeak(text, opts) {
     lastSpokenEngine = 'device';
     stopAudio();
-    if (!synth) return Promise.resolve(false);
     var clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!clean) return Promise.resolve(false);
+    if (window.JarvisNative && window.JarvisNative.speakNative) {
+      try {
+        window.JarvisNative.speakNative(
+          clean,
+          opts.lang || 'bn-BD',
+          Number(opts.pitch) || (opts.preferFemale ? 1.35 : 1),
+          Number(opts.rate) || 1
+        );
+        return Promise.resolve(true);
+      } catch (e) {}
+    }
+    if (!synth) return Promise.resolve(false);
     var my = ++seq;
     try { synth.cancel(); } catch (e) {}
     var chunks = split(clean);
@@ -233,6 +244,9 @@ window.Voice = (function () {
   function stop() {
     seq++;
     stopAudio();
+    if (window.JarvisNative && window.JarvisNative.stopNativeSpeech) {
+      try { window.JarvisNative.stopNativeSpeech(); } catch (e) {}
+    }
     if (!synth) return;
     try { synth.cancel(); } catch (e) {}
   }
