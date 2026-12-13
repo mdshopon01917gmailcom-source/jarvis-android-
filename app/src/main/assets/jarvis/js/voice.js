@@ -104,6 +104,18 @@ window.Voice = (function () {
     });
   }
 
+  function nativeSpeak(text, opts) {
+    try {
+      if (!window.JarvisNative || !window.JarvisNative.ttsAvailable || !window.JarvisNative.ttsAvailable()) return false;
+      return window.JarvisNative.speak(
+        text,
+        opts.lang || 'bn-BD',
+        Math.max(1.35, Number(opts.pitch) || 1.35),
+        Number(opts.rate) || 1
+      );
+    } catch (e) { return false; }
+  }
+
   function deviceSpeak(text, opts) {
     lastSpokenEngine = 'device';
     stopAudio();
@@ -234,10 +246,12 @@ window.Voice = (function () {
         if (ok) return true;
         stopAudio();
         try { if (synth) synth.cancel(); } catch (e) {}
+        if (nativeSpeak(clean, opts)) return true;
         if (window.Jarvis && window.Jarvis.toast) window.Jarvis.toast('Gemini TTS কাজ করছে না — ফোনের ভয়েস ব্যবহার হচ্ছে');
         return deviceSpeak(clean, opts);
       });
     }
+    if (nativeSpeak(clean, opts)) return Promise.resolve(true);
     return deviceSpeak(clean, opts);
   }
 

@@ -249,7 +249,8 @@
     var clean = strip(text);
     if (!clean) return Promise.resolve(false);
     if (!force && !cfg.voiceOut) return Promise.resolve(false);
-    if (lang === 'bn' && !Voice.hasVoice('bn') && !warnedBnVoice) {
+    if (lang === 'bn' && !Voice.hasVoice('bn') && !warnedBnVoice &&
+      !(window.JarvisNative && window.JarvisNative.ttsAvailable && window.JarvisNative.ttsAvailable())) {
       warnedBnVoice = true;
       toast('বাংলা voice পাওয়া যায়নি — ডিভাইসে Bengali TTS যোগ করুন (Settings → Text-to-speech)');
     }

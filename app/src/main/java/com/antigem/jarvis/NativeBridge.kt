@@ -28,6 +28,26 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
     private val context: Context = activity
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var pendingSpeech: SpeakReq? = null
+
+    private data class SpeakReq(val text: String, val lang: String, val pitch: Float, val rate: Float)
+
+    init {
+        try {
+            tts = TextToSpeech(context) { status ->
+                ttsReady = status == TextToSpeech.SUCCESS
+                if (ttsReady) {
+                    val p = pendingSpeech
+                    pendingSpeech = null
+                    if (p != null) speak(p.text, p.lang, p.pitch, p.rate)
+                }
+            }
+        } catch (e: Exception) {
+            tts = null
+        }
+    }
+    private var tts: TextToSpeech? = null
 
     init {
         try {
@@ -157,6 +177,44 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
 
     @JavascriptInterface
     fun nativeSpeechAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+
+    @JavascriptInterface
+    fun ttsAvailable(): Boolean = tts != null
+
+    @JavascriptInterface
+    fun speak(text: String, lang: String, pitch: Float, rate: Float): Boolean {
+        val engine = tts ?: return false
+        if (!ttsReady) {
+            pendingSpeech = SpeakReq(text, lang, pitch, rate)
+            return true
+        }
+        return try {
+            val locale = Locale.forLanguageTag(lang.replace('_', '-'))
+            val result = engine.setLanguage(locale)
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                engine.setLanguage(Locale.getDefault())
+            }
+            engine.setPitch(pitch.coerceIn(0.5f, 2f))
+            engine.setSpeechRate(rate.coerceIn(0.5f, 2f))
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis")
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun stopSpeaking() {
+        main {
+            try { tts?.stop() } catch (e: Exception) {}
+        }
+    }
+
+    @JavascriptInterface
+    fun speakNative(text: String, lang: String, pitch: Float, rate: Float): Boolean = speak(text, lang, pitch, rate)
+
+    @JavascriptInterface
+    fun stopNativeSpeech() { stopSpeaking() }
 
     @JavascriptInterface
     fun speakNative(text: String, lang: String, pitch: Double, rate: Double) {
