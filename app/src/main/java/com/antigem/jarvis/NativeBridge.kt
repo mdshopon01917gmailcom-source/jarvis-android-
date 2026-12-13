@@ -47,17 +47,6 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
             tts = null
         }
     }
-    private var tts: TextToSpeech? = null
-
-    init {
-        try {
-            tts = TextToSpeech(activity) { status ->
-                if (status == TextToSpeech.SUCCESS) {
-                    try { tts?.language = Locale("bn", "BD") } catch (e: Exception) {}
-                }
-            }
-        } catch (e: Exception) {}
-    }
 
     private fun main(block: () -> Unit) {
         Handler(Looper.getMainLooper()).post(block)
@@ -211,35 +200,11 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
     }
 
     @JavascriptInterface
-    fun speakNative(text: String, lang: String, pitch: Float, rate: Float): Boolean = speak(text, lang, pitch, rate)
+    fun speakNative(text: String, lang: String, pitch: Double, rate: Double): Boolean =
+        speak(text, lang, pitch.toFloat(), rate.toFloat())
 
     @JavascriptInterface
     fun stopNativeSpeech() { stopSpeaking() }
-
-    @JavascriptInterface
-    fun speakNative(text: String, lang: String, pitch: Double, rate: Double) {
-        activity.runOnUiThread {
-            val engine = tts ?: return@runOnUiThread
-            try {
-                engine.setPitch(pitch.toFloat().coerceIn(0.5f, 2f))
-                engine.setSpeechRate(rate.toFloat().coerceIn(0.5f, 2f))
-                val locale = when {
-                    lang.startsWith("bn") -> Locale("bn", "BD")
-                    lang.startsWith("hi") -> Locale("hi", "IN")
-                    else -> Locale.US
-                }
-                if (engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) engine.language = locale
-                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-tts")
-            } catch (e: Exception) {}
-        }
-    }
-
-    @JavascriptInterface
-    fun stopNativeSpeech() {
-        activity.runOnUiThread {
-            try { tts?.stop() } catch (e: Exception) {}
-        }
-    }
 
     @JavascriptInterface
     fun startVoiceInput(lang: String) {
