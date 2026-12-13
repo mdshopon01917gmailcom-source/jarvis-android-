@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04070d" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="JARVIS" />
+<title>J.A.R.V.I.S — Personal Assistant</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#04070d" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<link rel="stylesheet" href="css/style.css?v=21" />
+</head>
+<body data-phase="idle" data-mood="jarvis">
+<div class="app">
+
+  <header class="hud-top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text" id="brandText">J.A.R.V.I.S</span>
+      <span class="engine-badge" id="engineBadge">LOCAL CORE</span>
+    </div>
+    <div class="status" id="statusPill">
+      <span class="status-dot"></span>
+      <span id="statusText">standby</span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnLive" title="Voice chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4"/><path d="M7 6v12"/><path d="M11 3v18"/><path d="M15 7v10"/><path d="M19 10v4"/></svg>
+      </button>
+      <button class="icon-btn" id="btnMood" title="Girlfriend mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.35-7-9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7 3.5C19 15.65 12 20 12 20z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnVoice" title="Voice output" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>
+      </button>
+      <button class="icon-btn" id="btnMemory" title="Long-term memory">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5.8V15a3 3 0 0 0 3 3h1v2h6v-2h1a3 3 0 0 0 3-3v-2.2A3 3 0 0 0 18 7a3 3 0 0 0-3-3"/><path d="M12 4v14"/></svg>
+      </button>
+      <button class="icon-btn" id="btnSettings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H10a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V10a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnClear" title="Clear conversation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="orb-section">
+      <div class="orb-box"><canvas id="orb"></canvas><canvas id="avatarCanvas"></canvas></div>
+      <div class="orb-caption">
+        <div class="orb-title" id="orbTitle">J.A.R.V.I.S</div>
+        <div class="orb-sub" id="orbSub">মাইক চাপুন বা নিচে টাইপ করুন</div>
+      </div>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <section class="chat" id="chat" aria-live="polite"></section>
+  </main>
+
+  <footer class="composer">
+    <div class="composer-inner">
+      <button id="btnMic" class="mic-btn" title="Speak">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>
+      </button>
+      <input id="input" type="text" autocomplete="off" autocapitalize="sentences" placeholder="কথা বলুন বা টাইপ করুন…" />
+      <button id="btnSend" class="send-btn" title="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </footer>
+
+</div>
+
+<div class="live" id="liveMode" aria-hidden="true" data-state="idle">
+  <div class="live-top">
+    <div class="live-name" id="liveName">J.A.R.V.I.S</div>
+    <div class="live-badge" id="liveBadge">VOICE CHAT</div>
+    <button class="icon-btn live-close" id="liveClose" title="Close">✕</button>
+  </div>
+
+  <div class="live-stage">
+    <div class="live-orb" id="liveOrb">
+      <span class="ring r1"></span>
+      <span class="ring r2"></span>
+      <span class="ring r3"></span>
+      <span class="core"></span>
+    </div>
+    <div class="live-caption" id="liveCaption">কথা বলতে মাইকে ট্যাপ করুন</div>
+    <div class="live-lines" id="liveLines"></div>
+  </div>
+
+  <div class="live-bottom">
+    <button class="live-mic" id="liveMic" title="Talk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>
+    </button>
+    <div class="live-hint" id="liveHint">hands-free voice chat · ট্যাপ করে থামান</div>
+  </div>
+</div>
+
+<div class="modal" id="settingsModal" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>JARVIS CORE</h2>
+      <button class="icon-btn" id="closeSettings" title="Close">✕</button>
+    </div>
+
+    <label class="field">
+      <span>Mood</span>
+      <select id="mood">
+        <option value="jarvis">J.A.R.V.I.S — assistant</option>
+        <option value="gf">Girlfriend mode 💗</option>
+        <option value="friend">Friend mode 😎</option>
+      </select>
+    </label>
+
+    <label class="field" id="herNameField">
+      <span>Her name</span>
+      <input id="herName" type="text" maxlength="24" spellcheck="false" placeholder="Riya" />
+    </label>
+
+    <div id="avatarFields">
+      <label class="field">
+        <span>Anime avatar</span>
+        <select id="avatarOn">
+          <option value="1">চালু 🌸</option>
+          <option value="0">বন্ধ</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Outfit</span>
+        <select id="outfit">
+          <option value="pink">🌸 Pink dress</option>
+          <option value="blue">💙 Blue saree</option>
+          <option value="black">🖤 Black hoodie</option>
+          <option value="white">🤍 White kurti</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Avatar background</span>
+        <select id="avatarBg">
+          <option value="night">🌙 Night</option>
+          <option value="sakura">🌸 Sakura</option>
+          <option value="neon">💜 Neon</option>
+          <option value="beach">🌊 Sunset</option>
+        </select>
+      </label>
+    </div>
+
+    <label class="field">
+      <span>Brain</span>
+      <select id="provider">
+        <option value="offline">Local core — no AI key</option>
+        <option value="openai">OpenAI-compatible API</option>
+        <option value="gemini">Google Gemini (API key)</option>
+      </select>
+    </label>
+
+    <div id="aiFields">
+      <label class="field">
+        <span>Base URL</span>
+        <input id="baseUrl" type="url" spellcheck="false" placeholder="https://api.openai.com/v1" />
+      </label>
+      <label class="field">
+        <span>Model</span>
+        <input id="model" type="text" spellcheck="false" placeholder="gpt-4o-mini" />
+      </label>
+      <label class="field">
+        <span>API key</span>
+        <input id="apiKey" type="password" spellcheck="false" placeholder="sk-…" />
+      </label>
+      <p class="hint">Key শুধু এই ডিভাইসে (localStorage) থাকে — কোথাও পাঠানো হয় না।</p>
+      <div class="test-row">
+        <button id="testBrain" class="ghost-btn" type="button">Test connection</button>
+        <span id="testResult" class="test-result"></span>
+      </div>
+    </div>
+
+    <label class="field">
+      <span>Voice input language</span>
+      <select id="sttLang">
+        <option value="bn-BD">বাংলা (bn-BD)</option>
+        <option value="bn-IN">বাংলা — India (bn-IN)</option>
+        <option value="en-US">English — US</option>
+        <option value="en-GB">English — UK</option>
+        <option value="hi-IN">हिन्दी (hi-IN)</option>
+      </select>
+    </label>
+
+    <div class="test-row">
+      <button id="testMic" class="ghost-btn" type="button">🎙 মাইক টেস্ট</button>
+      <span id="micResult" class="test-result"></span>
+    </div>
+
+    <label class="field">
+      <span>Default city (weather)</span>
+      <input id="city" type="text" spellcheck="false" placeholder="Dhaka" />
+    </label>
+
+    <label class="field">
+      <span>Voice (female preferred)</span>
+      <select id="voiceSelect"></select>
+    </label>
+    <label class="field">
+      <span>Voice engine</span>
+      <select id="ttsEngine">
+        <option value="device">ফোনের TTS (ফ্রি)</option>
+        <option value="gemini">Gemini TTS (মেয়েলি, API key লাগবে)</option>
+      </select>
+    </label>
+    <label class="field" id="geminiVoiceField">
+      <span>Gemini voice</span>
+      <select id="geminiVoice">
+        <option value="Kore">Kore (মেয়েলি)</option>
+        <option value="Aoede">Aoede (মেয়েলি)</option>
+        <option value="Leda">Leda (মেয়েলি)</option>
+        <option value="Zephyr">Zephyr (মেয়েলি)</option>
+        <option value="Puck">Puck (ছেলে)</option>
+        <option value="Charon">Charon (ছেলে)</option>
+      </select>
+    </label>
+    <div class="test-row">
+      <button id="testVoice" class="ghost-btn" type="button">▶ Test voice</button>
+      <button id="femalePreset" class="ghost-btn" type="button">♀ মেয়েলি প্রিসেট</button>
+    </div>
+    <div id="voiceInfo" class="hint"></div>
+
+    <label class="field range">
+      <span>Voice pitch <b id="pitchVal">1.3</b></span>
+      <input id="pitch" type="range" min="0.8" max="1.8" step="0.05" />
+    </label>
+
+    <label class="field range">
+      <span>Speech rate <b id="rateVal">1.0×</b></span>
+      <input id="rate" type="range" min="0.6" max="1.5" step="0.05" />
+    </label>
+
+    <label class="field">
+      <span>App PIN (খালি = লক নেই)</span>
+      <input id="appPin" type="password" inputmode="numeric" maxlength="8" placeholder="৪–৮ সংখ্যার নতুন PIN" />
+    </label>
+    <div class="test-row">
+      <button id="removePin" class="ghost-btn" type="button">🔓 লক সরান</button>
+    </div>
+
+    <button id="saveSettings" class="primary-btn" type="button">Save</button>
+    <button id="installApp" class="ghost-btn" type="button" style="display:none;width:100%;margin-top:8px">📲 অ্যাপ ইনস্টল করুন</button>
+    <p id="buildInfo" class="hint" style="text-align:center;margin:10px 0 0"></p>
+  </div>
+</div>
+
+<div class="modal" id="memoryModal" aria-hidden="true">
+  <div class="modal-card mem-card">
+    <div class="modal-head">
+      <h2>🧠 LONG-TERM MEMORY</h2>
+      <button class="icon-btn" id="closeMemory" title="Close">✕</button>
+    </div>
+    <input id="memSearch" class="mem-search" type="search" placeholder="মেমোরি খুঁজুন…" autocomplete="off" />
+    <div class="mem-tabs" id="memTabs"></div>
+    <div class="mem-list" id="memList"></div>
+    <div class="mem-add">
+      <select id="memCat" title="Category"></select>
+      <input id="memText" type="text" maxlength="240" placeholder="নতুন কিছু মনে রাখতে লিখুন…" autocomplete="off" />
+      <button id="memAdd" class="primary-btn mem-add-btn" type="button" title="Save">+</button>
+    </div>
+    <button id="memClearAll" class="ghost-btn mem-clear" type="button">🗑️ সব মেমোরি মুছুন</button>
+  </div>
+</div>
+
+<div class="modal" id="installModal" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>📲 INSTALL JARVIS</h2>
+      <button class="icon-btn" id="closeInstall" title="Close">✕</button>
+    </div>
+    <div id="installSteps" class="install-steps"></div>
+    <p class="hint">ইনস্টল করলে হোম স্ক্রিন থেকে অ্যাপের মতো খুলবে, অফলাইনেও চলবে।</p>
+  </div>
+</div>
+
+<div class="lock" id="lockScreen" aria-hidden="true">
+  <div class="lock-card">
+    <div class="lock-mark">J</div>
+    <h2 id="lockTitle">J.A.R.V.I.S</h2>
+    <p>PIN দিয়ে আনলক করুন</p>
+    <input id="lockPin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off" />
+    <button id="lockBtn" class="primary-btn" type="button">আনলক</button>
+    <div id="lockMsg" class="hint"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/memory.js?v=21"></script>
+<script src="js/voice.js?v=21"></script>
+<script src="js/brain.js?v=21"></script>
+<script src="js/app.js?v=21"></script>
+<script src="js/live.js?v=21"></script>
+<script src="js/avatar.js?v=21"></script>
+</body>
+</html>

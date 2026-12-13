@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JARVIS</string>
+    <string name="accessibility_label">JARVIS অ্যাপ কন্ট্রোল</string>
+    <string name="accessibility_desc">JARVIS-কে আপনার অনুমতিতে স্ক্রিনের লেখা পড়ে ট্যাপ করতে এবং অ্যাপ খুলতে দেয়। শুধু আপনার নিজের নিয়ন্ত্রণের জন্য।</string>
+    <string name="notification_label">JARVIS নোটিফিকেশন পড়া</string>
+
+    <string name="btn_accessibility">Accessibility</string>
+    <string name="btn_notifications">Notifications</string>
+    <string name="btn_service">Service</string>
+    <string name="status_fmt">Accessibility: %1$s · Notifications: %2$s</string>
+</resources>

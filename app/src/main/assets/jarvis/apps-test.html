@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04070d" />
+<title>JARVIS · App Launcher Test</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px 14px 40px; min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #0a1a26, #04070d 70%);
+    color: #d9f7ff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1 { text-align: center; margin: 4px 0 6px; font: 600 12px/1.4 ui-monospace, monospace; letter-spacing: .28em; color: #bff2ff; }
+  p { text-align: center; margin: 0 auto 16px; max-width: 420px; font-size: 12px; line-height: 1.55; color: #7fa8bb; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; max-width: 520px; margin: 0 auto; }
+  .app {
+    display: flex; flex-direction: column; gap: 6px; padding: 10px;
+    background: rgba(8, 18, 28, .8); border: 1px solid rgba(56, 214, 255, .16);
+    border-radius: 12px;
+  }
+  .app b { font-size: 13px; font-weight: 600; }
+  .app a {
+    display: block; text-align: center; text-decoration: none; font-size: 12px;
+    padding: 8px 6px; border-radius: 8px; border: 1px solid rgba(56, 214, 255, .3);
+    color: #bff2ff; background: rgba(56, 214, 255, .08);
+  }
+  .app a:active { background: rgba(56, 214, 255, .22); }
+  .app a.direct { border-color: rgba(255, 200, 87, .35); color: #ffd98a; background: rgba(255, 200, 87, .07); }
+  .app a.scheme { border-color: rgba(125, 255, 178, .3); color: #b6ffd9; background: rgba(125, 255, 178, .06); }
+  .note { margin-top: 18px; font-size: 11px; color: #5d8496; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>📱 APP LAUNCHER TEST</h1>
+  <p>এই পেজটা <b>Chrome</b>-এ খুলুন। প্রতিটা অ্যাপে তিনটে চেষ্টা: <b>🌐 app link</b> (https), <b>⚡ direct</b> (package), আর <b>🚀 scheme</b> (অ্যাপের নিজের ডিপ লিংক) — ইনস্টল থাকলে আসল অ্যাপ খোলার কথা।</p>
+  <div class="note" id="browser"></div>
+  <div id="list" class="grid"></div>
+  <div class="note">JARVIS · local app launcher test</div>
+
+<script>
+(function () {
+  'use strict';
+  var APPS = [
+    ['Instagram', 'https://www.instagram.com', 'com.instagram.android', 'instagram://app'],
+    ['WhatsApp', 'https://www.whatsapp.com', 'com.whatsapp', 'whatsapp://send?text=হ্যালো'],
+    ['Facebook', 'https://www.facebook.com', 'com.facebook.katana', 'fb://feed'],
+    ['Messenger', 'https://www.messenger.com', 'com.facebook.orca', 'fb-messenger://'],
+    ['YouTube', 'https://www.youtube.com', 'com.google.android.youtube', 'vnd.youtube://'],
+    ['X (Twitter)', 'https://x.com', 'com.twitter.android', 'twitter://timeline'],
+    ['TikTok', 'https://www.tiktok.com', 'com.zhiliaoapp.musically', 'snssdk1128://'],
+    ['Snapchat', 'https://www.snapchat.com', 'com.snapchat.android', 'snapchat://'],
+    ['Telegram', 'https://telegram.org', 'org.telegram.messenger', 'tg://'],
+    ['Discord', 'https://discord.com', 'com.discord', 'discord://'],
+    ['Spotify', 'https://open.spotify.com', 'com.spotify.music', 'spotify://'],
+    ['Netflix', 'https://www.netflix.com', 'com.netflix.mediaclient', 'nflx://'],
+    ['Gmail', 'https://mail.google.com', 'com.google.android.gm', 'googlegmail://'],
+    ['Google Maps', 'https://maps.google.com', 'com.google.android.apps.maps', 'googlemaps://'],
+    ['ChatGPT', 'https://chatgpt.com', 'com.openai.chatgpt', 'chatgpt://'],
+    ['Gemini', 'https://gemini.google.com', 'com.google.android.apps.bard', 'googleapp://'],
+    ['LinkedIn', 'https://www.linkedin.com', 'com.linkedin.android', 'linkedin://'],
+    ['Reddit', 'https://www.reddit.com', 'com.reddit.frontpage', 'reddit://'],
+    ['Pinterest', 'https://www.pinterest.com', 'com.pinterest', 'pinterest://']
+  ];
+
+  function ua() { return navigator.userAgent || ''; }
+  function android() { return /android/i.test(ua()); }
+  function hostOf(url) { return url.replace(/^https?:\/\//, '').replace(/\/.*$/, ''); }
+  function linkIntent(url, pkg) {
+    if (!android()) return url;
+    return 'intent://' + hostOf(url) + '/#Intent;scheme=https;package=' + pkg +
+      ';S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+  }
+  function directIntent(pkg) {
+    return 'intent://#Intent;package=' + pkg +
+      ';action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end';
+  }
+
+  var list = document.getElementById('list');
+  APPS.forEach(function (a) {
+    var name = a[0], url = a[1], pkg = a[2], scheme = a[3];
+    var card = document.createElement('div');
+    card.className = 'app';
+    var title = document.createElement('b');
+    title.textContent = name;
+    var l1 = document.createElement('a');
+    l1.href = linkIntent(url, pkg);
+    l1.textContent = '🌐 app link';
+    var l2 = document.createElement('a');
+    l2.className = 'direct';
+    l2.href = directIntent(pkg);
+    l2.textContent = '⚡ direct';
+    card.appendChild(title); card.appendChild(l1); card.appendChild(l2);
+    if (scheme) {
+      var l3 = document.createElement('a');
+      l3.className = 'scheme';
+      l3.href = scheme;
+      l3.textContent = '🚀 scheme';
+      card.appendChild(l3);
+    }
+    list.appendChild(card);
+  });
+
+  var uaText = ua();
+  var kind = /wv\)/i.test(uaText) ? 'In-app WebView'
+    : /Chrome\//i.test(uaText) ? 'Chrome'
+    : /Firefox\//i.test(uaText) ? 'Firefox'
+    : /Safari\//i.test(uaText) ? 'Safari'
+    : 'Other browser';
+  document.getElementById('browser').textContent = 'Browser: ' + kind + ' · ' + (android() ? 'Android' : 'non-Android');
+})();
+</script>
+</body>
+</html>

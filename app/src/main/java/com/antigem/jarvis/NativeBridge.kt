@@ -1,0 +1,140 @@
+package com.antigem.jarvis
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.telephony.SmsManager
+import android.webkit.JavascriptInterface
+import android.widget.Toast
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * JS bridge exposed to the bundled JARVIS web app as `window.JarvisNative`.
+ * Everything here runs on the WebView's JS thread, so UI work is posted to the main thread.
+ */
+class NativeBridge(private val context: Context) {
+
+    private fun main(block: () -> Unit) {
+        Handler(Looper.getMainLooper()).post(block)
+    }
+
+    @JavascriptInterface
+    fun available(): Boolean = true
+
+    @JavascriptInterface
+    fun openApp(name: String): Boolean {
+        val needle = name.trim().lowercase()
+        if (needle.isEmpty()) return false
+        val pm = context.packageManager
+        val probe = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = pm.queryIntentActivities(probe, 0)
+        val match = apps.firstOrNull {
+            it.loadLabel(pm).toString().lowercase().contains(needle) ||
+                it.activityInfo.packageName.lowercase().contains(needle)
+        } ?: return false
+        val launch = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .setClassName(match.activityInfo.packageName, match.activityInfo.name)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        main {
+            try {
+                context.startActivity(launch)
+            } catch (e: Exception) {
+                Toast.makeText(context, "অ্যাপ খোলা যাচ্ছে না", Toast.LENGTH_SHORT).show()
+            }
+        }
+        return true
+    }
+
+    @JavascriptInterface
+    fun openUrl(url: String) {
+        main {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Exception) {
+                Toast.makeText(context, "লিংক খোলা যাচ্ছে না", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun makeCall(number: String) {
+        main {
+            try {
+                context.startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:$number")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Exception) {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e2: Exception) {
+                    Toast.makeText(context, "কল করা যাচ্ছে না", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun sendSms(number: String, text: String): Boolean {
+        return try {
+            val sms = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                context.getSystemService(SmsManager::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                SmsManager.getDefault()
+            }
+            sms.sendTextMessage(number, null, text, null, null)
+            true
+        } catch (e: Exception) {
+            main {
+                try {
+                    context.startActivity(
+                        Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number"))
+                            .putExtra("sms_body", text)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                } catch (e2: Exception) {
+                    Toast.makeText(context, "SMS পাঠানো যাচ্ছে না", Toast.LENGTH_SHORT).show()
+                }
+            }
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun notifications(limit: Int): String {
+        val arr = JSONArray()
+        val max = if (limit in 1..50) limit else 10
+        JarvisNotificationListener.snapshot().takeLast(max).forEach { n ->
+            arr.put(JSONObject().apply {
+                put("app", n.pkg)
+                put("title", n.title)
+                put("text", n.text)
+                put("time", n.time)
+            })
+        }
+        return arr.toString()
+    }
+
+    @JavascriptInterface
+    fun clickText(text: String): Boolean =
+        JarvisAccessibilityService.instance?.clickByText(text) ?: false
+
+    @JavascriptInterface
+    fun back(): Boolean = JarvisAccessibilityService.instance?.globalBack() ?: false
+
+    @JavascriptInterface
+    fun home(): Boolean = JarvisAccessibilityService.instance?.globalHome() ?: false
+
+    @JavascriptInterface
+    fun accessibilityEnabled(): Boolean = JarvisAccessibilityService.isRunning()
+
+    @JavascriptInterface
+    fun notificationsEnabled(): Boolean = JarvisNotificationListener.connected
+
+    @JavascriptInterface
+    fun toast(message: String) {
+        main { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
+    }
+}
