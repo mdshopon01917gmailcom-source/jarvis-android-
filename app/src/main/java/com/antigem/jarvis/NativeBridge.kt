@@ -1,12 +1,18 @@
 package com.antigem.jarvis
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.telephony.SmsManager
 import android.webkit.JavascriptInterface
+import android.webkit.WebView
 import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
@@ -15,7 +21,10 @@ import org.json.JSONObject
  * JS bridge exposed to the bundled JARVIS web app as `window.JarvisNative`.
  * Everything here runs on the WebView's JS thread, so UI work is posted to the main thread.
  */
-class NativeBridge(private val context: Context) {
+class NativeBridge(private val activity: Activity, private val webView: WebView) {
+
+    private val context: Context = activity
+    private var recognizer: SpeechRecognizer? = null
 
     private fun main(block: () -> Unit) {
         Handler(Looper.getMainLooper()).post(block)
@@ -132,6 +141,66 @@ class NativeBridge(private val context: Context) {
 
     @JavascriptInterface
     fun notificationsEnabled(): Boolean = JarvisNotificationListener.connected
+
+    @JavascriptInterface
+    fun nativeSpeechAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+
+    @JavascriptInterface
+    fun startVoiceInput(lang: String) {
+        activity.runOnUiThread {
+            try {
+                if (recognizer == null) recognizer = SpeechRecognizer.createSpeechRecognizer(activity)
+                recognizer?.setRecognitionListener(object : RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) {}
+                    override fun onBeginningOfSpeech() {}
+                    override fun onRmsChanged(rmsdB: Float) {}
+                    override fun onBufferReceived(buffer: ByteArray?) {}
+                    override fun onEndOfSpeech() {}
+                    override fun onError(error: Int) { emit("", true, "error:$error") }
+                    override fun onResults(results: Bundle?) {
+                        val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        emit(list?.firstOrNull() ?: "", true, null)
+                    }
+                    override fun onPartialResults(partialResults: Bundle?) {
+                        val list = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        emit(list?.firstOrNull() ?: "", false, null)
+                    }
+                    override fun onEvent(eventType: Int, params: Bundle?) {}
+                })
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "জার্ভিস শুনছে…")
+                }
+                recognizer?.startListening(intent)
+            } catch (e: Exception) {
+                emit("", true, "error:" + e.message)
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun stopVoiceInput() {
+        activity.runOnUiThread {
+            try { recognizer?.stopListening() } catch (e: Exception) {}
+        }
+    }
+
+    private fun emit(text: String, final: Boolean, error: String?) {
+        main {
+            val t = JSONObject.quote(text)
+            val err = if (error != null) JSONObject.quote(error) else "null"
+            webView.evaluateJavascript(
+                "window.onNativeSpeech && window.onNativeSpeech($t, $final, $err)", null
+            )
+        }
+    }
+
+    fun destroy() {
+        try { recognizer?.destroy() } catch (e: Exception) {}
+        recognizer = null
+    }
 
     @JavascriptInterface
     fun toast(message: String) {

@@ -445,6 +445,22 @@
   }
 
   function toggleMic() {
+    var nativeSpeech = !!(window.JarvisNative && window.JarvisNative.nativeSpeechAvailable && window.JarvisNative.nativeSpeechAvailable());
+    if (nativeSpeech) {
+      if (phase === 'listening') {
+        try { window.JarvisNative.stopVoiceInput(); } catch (e) {}
+        setPhase('idle');
+        return;
+      }
+      if (busy) return;
+      unlockAudio();
+      speakSeq++; Voice.stop();
+      setPhase('listening');
+      if (els.orbSub) els.orbSub.textContent = 'শুনছি… বলুন';
+      try { window.JarvisNative.startVoiceInput(cfg.sttLang || 'bn-BD'); }
+      catch (e) { setPhase('idle'); toast('ভয়েস চালু করা যাচ্ছে না'); }
+      return;
+    }
     var r = ensureRecog();
     if (!r) { toast('এই browser-এ voice input নেই — নিচে টাইপ করুন'); els.input.focus(); return; }
     if (phase === 'listening') {
@@ -1063,6 +1079,15 @@
   }
 
   function bind() {
+    window.onNativeSpeech = function (text, final, error) {
+      if (error) {
+        setPhase('idle');
+        if (error.indexOf('error:7') !== 0 && error.indexOf('error:6') !== 0) toast('ভয়েস শোনা গেল না — আবার চেষ্টা করুন');
+        return;
+      }
+      if (text) els.input.value = text;
+      if (final && text) { setPhase('idle'); send(text); }
+    };
     els.send.addEventListener('click', function () { unlockAudio(); send(); });
     els.input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); unlockAudio(); send(); }
@@ -1169,6 +1194,11 @@
     var testMicBtn = $('#testMic');
     if (testMicBtn) testMicBtn.addEventListener('click', function () {
       var out = $('#micResult');
+      if (window.JarvisNative && JarvisNative.nativeSpeechAvailable && JarvisNative.nativeSpeechAvailable()) {
+        out.textContent = '✓ নেটিভ ভয়েস প্রস্তুত';
+        out.className = 'test-result ok';
+        return;
+      }
       if (!SR) {
         out.textContent = 'এই browser-এ voice input নেই';
         out.className = 'test-result bad';

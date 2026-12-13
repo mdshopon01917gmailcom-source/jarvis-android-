@@ -23,6 +23,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private lateinit var status: TextView
+    private lateinit var bridge: NativeBridge
     private var pendingMic: PermissionRequest? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,8 +84,15 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        webView.addJavascriptInterface(NativeBridge(this), "JarvisNative")
+        bridge = NativeBridge(this, webView)
+        webView.addJavascriptInterface(bridge, "JarvisNative")
         webView.loadUrl("https://appassets.androidplatform.net/assets/jarvis/index.html")
+    }
+
+    override fun onDestroy() {
+        try { bridge.destroy() } catch (e: Exception) {}
+        try { webView.destroy() } catch (e: Exception) {}
+        super.onDestroy()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

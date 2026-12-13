@@ -1,16 +1,16 @@
 /* sw.js — offline cache for the J.A.R.V.I.S app shell */
-var CACHE = 'jarvis-shell-v23';
+var CACHE = 'jarvis-shell-v24';
 var ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/style.css?v=23',
-  './js/memory.js?v=23',
-  './js/voice.js?v=23',
-  './js/brain.js?v=23',
-  './js/app.js?v=23',
-  './js/live.js?v=23',
-  './js/avatar.js?v=23',
+  './css/style.css?v=24',
+  './js/memory.js?v=24',
+  './js/voice.js?v=24',
+  './js/brain.js?v=24',
+  './js/app.js?v=24',
+  './js/live.js?v=24',
+  './js/avatar.js?v=24',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png'
