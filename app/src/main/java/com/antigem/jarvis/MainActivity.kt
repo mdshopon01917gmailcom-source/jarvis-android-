@@ -107,5 +107,8 @@ class MainActivity : AppCompatActivity() {
             if (accessibility) "✓" else "✗",
             if (notifications) "✓" else "✗"
         )
+        val ready = accessibility && notifications
+        findViewById<android.view.View>(R.id.nativeBar).visibility = if (ready) android.view.View.GONE else android.view.View.VISIBLE
+        status.visibility = if (ready) android.view.View.GONE else android.view.View.VISIBLE
     }
 }

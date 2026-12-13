@@ -884,6 +884,11 @@ window.Brain = (function () {
         .replace(/[।,\.!\?]/g, ' ')
         .replace(/\s+/g, ' ').trim();
       var ytUrl = ytTerm ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ytTerm) : 'https://www.youtube.com';
+      if (!ytTerm && window.JarvisNative && window.JarvisNative.openApp) {
+        try {
+          if (window.JarvisNative.openApp('YouTube')) return { text: L(lang, 'YouTube খুলে দিলাম।', 'Opened YouTube.'), lang: lang };
+        } catch (e) {}
+      }
       return {
         text: L(lang, ytTerm ? 'YouTube-এ খুঁজে দিচ্ছি: “' + ytTerm + '”।' : 'YouTube খুলে দিচ্ছি।', ytTerm ? 'Searching YouTube for “' + ytTerm + '”.' : 'Opening YouTube.'),
         links: [{ label: L(lang, '▶️ YouTube-এ খুলুন', '▶️ Open on YouTube'), url: ytUrl }],
