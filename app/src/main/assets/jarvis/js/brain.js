@@ -774,6 +774,37 @@ window.Brain = (function () {
       }
     }
 
+    /* message a contact by name (native app) */
+    var contactMsg = q.match(/^(.+?)\s*কে\s+(?:মেসেজ\s*)?(?:পাঠাও|বলো|লিখো|message|text)\s*[:,\-]?\s*(.*)$/i);
+    if (contactMsg) {
+      var cname = contactMsg[1].replace(/^(তুমি|please|প্লিজ|আমি)\s*/i, '').trim();
+      var cbody = contactMsg[2].trim();
+      var wantsSend = /(পাঠিয়ে দাও|পাঠাও|send it|send now)/i.test(cbody) || /(পাঠিয়ে দাও|send it)/i.test(q);
+      cbody = cbody.replace(/(পাঠিয়ে দাও|পাঠাও|send it|send now|প্লিজ)\s*$/i, '').trim();
+      if (/^(ও|সে|তাকে|উনাকে|him|her|them|you|ওকে)$/i.test(cname)) {
+        return { text: L(lang, 'কার নামে পাঠাব? নামটা বলো…', 'Who should I send it to? Tell me the name…'), lang: lang };
+      }
+      if (window.JarvisNative && window.JarvisNative.findContactNumber) {
+        var cnum = '';
+        try { cnum = window.JarvisNative.findContactNumber(cname) || ''; } catch (e) {}
+        if (!cnum) {
+          return { text: L(lang, '“' + cname + '” নামে contact পাইনি, ' + addr(cfg, lang) + '। Contacts অনুমতি দিয়েছেন?', 'No contact named “' + cname + '”, ' + addr(cfg, lang) + '. Is contacts permission allowed?'), lang: lang };
+        }
+        if (wantsSend && cbody && window.JarvisNative.sendWhatsApp) {
+          try {
+            if (window.JarvisNative.sendWhatsApp(waNumber(cnum), cbody)) {
+              return { text: L(lang, cname + ' কে WhatsApp-এ পাঠিয়ে দিচ্ছি: “' + cbody + '”', 'Sending to ' + cname + ' on WhatsApp: “' + cbody + '”'), lang: lang };
+            }
+          } catch (e) {}
+        }
+        return {
+          text: L(lang, cname + '-এর WhatsApp খুলছি (' + cnum + ')। মেসেজ লিখে দিন, অথবা “পাঠিয়ে দাও” বললে আমি পাঠাব।', 'Opening WhatsApp for ' + cname + ' (' + cnum + '). Write the message, or say “send it” and I will.'),
+          links: [{ label: '💬 ' + cname + ' — WhatsApp', url: 'https://wa.me/' + waNumber(cnum) + (cbody ? '?text=' + encodeURIComponent(cbody) : '') }],
+          lang: lang
+        };
+      }
+    }
+
     /* notes list */
     if (/(নোট\s*(গুলো|গুলি|সব)?\s*(দেখাও|দেখান|list))|^(?:show\s+)?notes?$|^my notes$/i.test(q)) {
       var list = getNotes();

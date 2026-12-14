@@ -103,6 +103,33 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
     }
 
     @JavascriptInterface
+    fun findContactNumber(name: String): String {
+        try {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return ""
+            val uri = android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+            val projection = arrayOf(
+                android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
+            )
+            val cursor = context.contentResolver.query(uri, projection, null, null, null) ?: return ""
+            var exact = ""
+            var partial = ""
+            val needle = name.trim().lowercase()
+            cursor.use { c ->
+                while (c.moveToNext()) {
+                    val number = c.getString(0) ?: continue
+                    val display = (c.getString(1) ?: continue).lowercase()
+                    if (display == needle) { exact = number; break }
+                    if (partial.isEmpty() && display.contains(needle)) partial = number
+                }
+            }
+            return exact.ifEmpty { partial }
+        } catch (e: Exception) {
+            return ""
+        }
+    }
+
+    @JavascriptInterface
     fun sendWhatsApp(number: String, message: String): Boolean {
         return try {
             val digits = number.replace(Regex("[^0-9]"), "")
