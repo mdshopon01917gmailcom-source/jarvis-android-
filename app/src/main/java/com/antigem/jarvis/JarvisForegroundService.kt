@@ -5,13 +5,27 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import androidx.core.app.NotificationCompat
 
 /**
- * Keeps JARVIS alive in the background (voice, wake word, automation hooks).
+ * Keeps JARVIS alive in the background: listens for the wake word ("Hey JARVIS")
+ * and opens the voice screen when it hears it.
  */
 class JarvisForegroundService : Service() {
+
+    private var recognizer: SpeechRecognizer? = null
+    private var stopped = false
+    private val handler = Handler(Looper.getMainLooper())
+    private val wakeRegex = Regex("(জার্ভিস|জারভিস|jarvis)", RegexOption.IGNORE_CASE)
 
     override fun onCreate() {
         super.onCreate()
@@ -28,17 +42,96 @@ class JarvisForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(this, CHANNEL)
-            .setContentTitle("JARVIS চলছে")
-            .setContentText("ব্যাকগ্রাউন্ড অ্যাপ কন্ট্রোল ও ভয়েস প্রস্তুত")
+            .setContentTitle("JARVIS শুনছে")
+            .setContentText("“Hey JARVIS” বলুন — লোগো ছাড়াই ডাকতে পারবেন")
             .setSmallIcon(R.drawable.ic_jarvis)
             .setOngoing(true)
             .setContentIntent(open)
             .addAction(0, "🎙 কথা বলুন", talk)
             .build()
-        startForeground(1, notification)
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        } else {
+            startForeground(1, notification)
+        }
+        startWakeListening()
+    }
+
+    private fun startWakeListening() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        stopped = false
+        handler.post {
+            if (recognizer == null) recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+            recognizer?.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onPartialResults(partialResults: Bundle?) {
+                    checkWake(partialResults)
+                }
+                override fun onResults(results: Bundle?) {
+                    if (!checkWake(results)) restartSoon()
+                }
+                override fun onError(error: Int) {
+                    restartSoon()
+                }
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+            listen()
+        }
+    }
+
+    private fun checkWake(bundle: Bundle?): Boolean {
+        val text = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.joinToString(" ") ?: return false
+        if (!wakeRegex.containsMatchIn(text)) return false
+        onWake()
+        return true
+    }
+
+    private fun listen() {
+        if (stopped) return
+        try {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            }
+            recognizer?.startListening(intent)
+        } catch (e: Exception) {
+            restartSoon()
+        }
+    }
+
+    private fun restartSoon() {
+        if (stopped) return
+        handler.postDelayed({ listen() }, 900)
+    }
+
+    private fun onWake() {
+        stopped = true
+        try { recognizer?.stopListening() } catch (e: Exception) {}
+        val i = Intent(this, MainActivity::class.java)
+            .putExtra("voice", true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            startActivity(i)
+        } catch (e: Exception) {
+            // background activity start blocked: fall back to the notification action
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+
+    override fun onDestroy() {
+        stopped = true
+        handler.removeCallbacksAndMessages(null)
+        try { recognizer?.destroy() } catch (e: Exception) {}
+        recognizer = null
+        super.onDestroy()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
