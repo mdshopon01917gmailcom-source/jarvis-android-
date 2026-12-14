@@ -25,6 +25,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var bridge: NativeBridge
     private var pendingMic: PermissionRequest? = null
+    private val hideHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val hideNativeBar = Runnable {
+        findViewById<android.view.View>(R.id.nativeBar)?.visibility = android.view.View.GONE
+        findViewById<android.view.View>(R.id.status)?.visibility = android.view.View.GONE
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,10 +47,6 @@ class MainActivity : AppCompatActivity() {
                     android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
             )
         }
-        try {
-            (getSystemService(android.app.KeyguardManager::class.java))
-                ?.requestDismissKeyguard(this, null)
-        } catch (e: Exception) {}
 
         webView = findViewById(R.id.webView)
         status = findViewById(R.id.status)
@@ -135,5 +136,12 @@ class MainActivity : AppCompatActivity() {
         val ready = accessibility && notifications
         findViewById<android.view.View>(R.id.nativeBar).visibility = if (ready) android.view.View.GONE else android.view.View.VISIBLE
         status.visibility = if (ready) android.view.View.GONE else android.view.View.VISIBLE
+        hideHandler.removeCallbacks(hideNativeBar)
+        if (!ready) hideHandler.postDelayed(hideNativeBar, 8000)
+    }
+
+    override fun onPause() {
+        hideHandler.removeCallbacks(hideNativeBar)
+        super.onPause()
     }
 }

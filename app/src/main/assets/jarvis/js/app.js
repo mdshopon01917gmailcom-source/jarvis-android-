@@ -87,6 +87,7 @@
   }
   function strip(text) {
     return String(text || '').replace(/`/g, '').replace(/\*\*|__/g, '')
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
       .replace(/^[ \t]*#+[ \t]*/gm, '').replace(/https?:\/\/\S+/g, '')
       .replace(/\n{2,}/g, '\n').trim();
   }
