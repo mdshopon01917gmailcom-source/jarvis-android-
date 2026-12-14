@@ -103,6 +103,26 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
     }
 
     @JavascriptInterface
+    fun sendWhatsApp(number: String, message: String): Boolean {
+        return try {
+            val digits = number.replace(Regex("[^0-9]"), "")
+            val url = "https://wa.me/" + digits + "?text=" + Uri.encode(message)
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            Handler(Looper.getMainLooper()).postDelayed({ pressWhatsAppSend(0) }, 4500)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun pressWhatsAppSend(attempt: Int) {
+        val acc = JarvisAccessibilityService.instance ?: return
+        if (acc.clickByViewId("com.whatsapp:id/send")) return
+        if (acc.clickByText("Send") || acc.clickByText("পাঠান") || acc.clickByText("পাঠাও")) return
+        if (attempt < 4) Handler(Looper.getMainLooper()).postDelayed({ pressWhatsAppSend(attempt + 1) }, 1600)
+    }
+
+    @JavascriptInterface
     fun launchPackage(pkg: String): Boolean {
         val launch = context.packageManager.getLaunchIntentForPackage(pkg) ?: return false
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

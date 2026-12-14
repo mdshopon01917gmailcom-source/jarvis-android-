@@ -591,6 +591,13 @@ window.Brain = (function () {
 
     if (wantsWa) {
       var wa = waNumber(num);
+      if (window.JarvisNative && window.JarvisNative.sendWhatsApp && /(পাঠিয়ে দাও|পাঠাও|send it|send now|পাঠাই দাও)/i.test(q)) {
+        try {
+          if (window.JarvisNative.sendWhatsApp(wa, body)) {
+            return { text: L(lang, 'WhatsApp-এ মেসেজ পাঠিয়ে দিচ্ছি, ' + addr(cfg, lang) + ' — এক মুহূর্ত।', 'Sending it on WhatsApp, ' + addr(cfg, lang) + ' — one moment.'), lang: lang, speakText: L(lang, 'পাঠিয়ে দিচ্ছি।', 'Sending.') };
+          }
+        } catch (e) {}
+      }
       var url = 'https://wa.me/' + wa + (body ? '?text=' + encodeURIComponent(body) : '');
       return {
         text: L(lang,
