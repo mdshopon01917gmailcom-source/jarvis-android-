@@ -1123,8 +1123,8 @@ window.Brain = (function () {
 
     var json = await res.json();
     var choice = json.choices && json.choices[0];
-    var reply = (choice && choice.message && choice.message.content) || (choice && choice.text) || '';
-    if (!reply) throw new Error('empty response');
+    var reply = (choice && choice.message && (choice.message.content || choice.message.reasoning_content)) || (choice && choice.text) || '';
+    if (!reply) throw new Error('empty response: ' + JSON.stringify(json).slice(0, 180));
     if (onToken) onToken(reply);
     return reply;
   }

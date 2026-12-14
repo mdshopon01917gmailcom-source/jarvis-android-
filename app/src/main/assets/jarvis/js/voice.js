@@ -152,6 +152,7 @@ window.Voice = (function () {
   var GEMINI_TTS_MODEL = 'gemini-3.8-flash-tts';
   var lastSpokenEngine = 'device';
   var lastSpoken = { text: '', at: 0 };
+  var lastTtsError = '';
 
   function stopAudio() {
     if (!currentSrc) return;
@@ -201,6 +202,7 @@ window.Voice = (function () {
 
   function geminiSpeak(text, opts) {
     var key = opts.ttsKey || opts.apiKey;
+    lastTtsError = '';
     var clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!key || !clean || !window.fetch) return Promise.resolve(false);
     var body = {
@@ -228,7 +230,7 @@ window.Voice = (function () {
         if (ok) lastSpokenEngine = 'gemini';
         return ok;
       });
-    }).catch(function () { return false; });
+    }).catch(function (e) { lastTtsError = (e && e.message) ? e.message : 'network error'; return false; });
   }
 
   function speak(text, opts) {
@@ -270,6 +272,7 @@ window.Voice = (function () {
     stop: stop,
     unlock: unlock,
     lastEngine: function () { return lastSpokenEngine; },
+    lastError: function () { return lastTtsError; },
     hasVoice: hasVoice,
     supported: function () { return !!synth; },
     refresh: refresh,

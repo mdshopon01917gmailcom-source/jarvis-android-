@@ -1189,7 +1189,8 @@
       if (spoken && spoken.then) spoken.then(function () {
         if (info) info.textContent = 'ব্যবহার হয়েছে: ' + (Voice.lastEngine() === 'gemini'
           ? '✓ Gemini TTS (' + ($('#geminiVoice') ? $('#geminiVoice').value : 'Kore') + ')'
-          : '⚠ ফোনের TTS (Gemini ব্যর্থ হলে ফলব্যাক)');
+          : '⚠ ফোনের TTS (Gemini ব্যর্থ হলে ফলব্যাক)') +
+          (Voice.lastError && Voice.lastError() ? ' · কারণ: ' + Voice.lastError() : '');
       });
     });
     var femalePreset = $('#femalePreset');
