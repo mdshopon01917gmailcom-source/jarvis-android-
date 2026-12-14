@@ -1085,6 +1085,10 @@
   }
 
   function bind() {
+    window.startLockVoice = function () {
+      try { unlockAudio(); } catch (e) {}
+      if (phase !== 'listening' && !busy) toggleMic();
+    };
     window.onNativeSpeech = function (text, final, error) {
       if (error) {
         setPhase('idle');
@@ -1191,8 +1195,8 @@
     var femalePreset = $('#femalePreset');
     if (femalePreset) femalePreset.addEventListener('click', function () {
       var p = $('#pitch'), r = $('#rate');
-      if (p) { p.value = 1.65; p.dispatchEvent(new Event('input')); }
-      if (r) { r.value = 0.92; r.dispatchEvent(new Event('input')); }
+      if (p) { p.value = 1.5; p.dispatchEvent(new Event('input')); }
+      if (r) { r.value = 1.0; r.dispatchEvent(new Event('input')); }
       toast('♀ মেয়েলি প্রিসেট সেট হয়েছে — Test voice চাপুন');
     });
     if ($('#pitch')) $('#pitch').addEventListener('input', function (e) {

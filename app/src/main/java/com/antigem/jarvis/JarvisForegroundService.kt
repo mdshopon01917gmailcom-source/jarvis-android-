@@ -26,6 +26,28 @@ class JarvisForegroundService : Service() {
     private var stopped = false
     private val handler = Handler(Looper.getMainLooper())
     private val wakeRegex = Regex("(জার্ভিস|জারভিস|jarvis)", RegexOption.IGNORE_CASE)
+    private var savedSystemVol = -1
+    private var savedNotifVol = -1
+
+    private fun muteBeeps() {
+        try {
+            val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+            if (savedSystemVol < 0) savedSystemVol = am.getStreamVolume(android.media.AudioManager.STREAM_SYSTEM)
+            if (savedNotifVol < 0) savedNotifVol = am.getStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION)
+            am.setStreamVolume(android.media.AudioManager.STREAM_SYSTEM, 0, 0)
+            am.setStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION, 0, 0)
+        } catch (e: Exception) {}
+    }
+
+    private fun restoreBeeps() {
+        try {
+            val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+            if (savedSystemVol >= 0) am.setStreamVolume(android.media.AudioManager.STREAM_SYSTEM, savedSystemVol, 0)
+            if (savedNotifVol >= 0) am.setStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION, savedNotifVol, 0)
+        } catch (e: Exception) {}
+        savedSystemVol = -1
+        savedNotifVol = -1
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -55,6 +77,7 @@ class JarvisForegroundService : Service() {
             startForeground(1, notification)
         }
         startWakeListening()
+        muteBeeps()
     }
 
     private fun startWakeListening() {
@@ -127,6 +150,7 @@ class JarvisForegroundService : Service() {
 
     override fun onDestroy() {
         stopped = true
+        restoreBeeps()
         handler.removeCallbacksAndMessages(null)
         try { recognizer?.destroy() } catch (e: Exception) {}
         recognizer = null

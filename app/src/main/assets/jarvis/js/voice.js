@@ -186,7 +186,7 @@ window.Voice = (function () {
         stopAudio();
         var src = audioCtx.createBufferSource();
         src.buffer = buf;
-        src.playbackRate.value = Math.max(0.85, Math.min(1.15, Number(speed) || 1));
+        src.playbackRate.value = 1;
         src.connect(audioCtx.destination);
         src.onended = function () {
           if (currentSrc === src) currentSrc = null;
