@@ -143,7 +143,8 @@ class JarvisForegroundService : Service() {
             .putExtra("voice", true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
-            startActivity(i)
+            val accessibility = JarvisAccessibilityService.instance
+            if (accessibility != null) accessibility.startActivity(i) else startActivity(i)
         } catch (e: Exception) {
             // background activity start blocked: fall back to the notification action
         }

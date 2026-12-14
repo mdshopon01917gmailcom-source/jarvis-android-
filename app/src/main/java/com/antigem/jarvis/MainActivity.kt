@@ -3,6 +3,7 @@ package com.antigem.jarvis
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.webkit.PermissionRequest
@@ -69,6 +70,13 @@ class MainActivity : AppCompatActivity() {
             val i = Intent(this, JarvisForegroundService::class.java)
             ContextCompat.startForegroundService(this, i)
             Toast.makeText(this, "JARVIS background service চালু হচ্ছে", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnOverlay).setOnClickListener {
+            if (Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "Overlay অনুমতি আগেই আছে ✓", Toast.LENGTH_SHORT).show()
+            } else {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            }
         }
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {

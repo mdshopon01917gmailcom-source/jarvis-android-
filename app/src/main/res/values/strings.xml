@@ -8,5 +8,6 @@
     <string name="btn_accessibility">Accessibility</string>
     <string name="btn_notifications">Notifications</string>
     <string name="btn_service">Service</string>
+    <string name="btn_overlay">Overlay</string>
     <string name="status_fmt">Accessibility: %1$s · Notifications: %2$s</string>
 </resources>
