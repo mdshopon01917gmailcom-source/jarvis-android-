@@ -116,6 +116,10 @@ class JarvisForegroundService : Service() {
 
     private fun listen() {
         if (stopped) return
+        if (appVisible) {
+            handler.postDelayed({ listen() }, 1500)
+            return
+        }
         try {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -134,8 +138,7 @@ class JarvisForegroundService : Service() {
     }
 
     private fun onWake() {
-        stopped = true
-        try { recognizer?.stopListening() } catch (e: Exception) {}
+        try { recognizer?.cancel() } catch (e: Exception) {}
         val i = Intent(this, MainActivity::class.java)
             .putExtra("voice", true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -144,6 +147,7 @@ class JarvisForegroundService : Service() {
         } catch (e: Exception) {
             // background activity start blocked: fall back to the notification action
         }
+        restartSoon()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
@@ -161,5 +165,8 @@ class JarvisForegroundService : Service() {
 
     companion object {
         const val CHANNEL = "jarvis_bg"
+
+        @Volatile
+        var appVisible = false
     }
 }

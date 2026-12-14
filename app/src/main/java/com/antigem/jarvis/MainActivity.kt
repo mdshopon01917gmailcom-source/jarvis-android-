@@ -134,6 +134,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        JarvisForegroundService.appVisible = true
         val accessibility = JarvisAccessibilityService.isRunning()
         val notifications = JarvisNotificationListener.connected
         status.text = getString(
@@ -149,6 +150,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        JarvisForegroundService.appVisible = false
         hideHandler.removeCallbacks(hideNativeBar)
         super.onPause()
     }
