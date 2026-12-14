@@ -23,12 +23,17 @@ class JarvisForegroundService : Service() {
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val talk = PendingIntent.getActivity(
+            this, 1, Intent(this, MainActivity::class.java).putExtra("voice", true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification = NotificationCompat.Builder(this, CHANNEL)
             .setContentTitle("JARVIS চলছে")
             .setContentText("ব্যাকগ্রাউন্ড অ্যাপ কন্ট্রোল ও ভয়েস প্রস্তুত")
             .setSmallIcon(R.drawable.ic_jarvis)
             .setOngoing(true)
             .setContentIntent(open)
+            .addAction(0, "🎙 কথা বলুন", talk)
             .build()
         startForeground(1, notification)
     }

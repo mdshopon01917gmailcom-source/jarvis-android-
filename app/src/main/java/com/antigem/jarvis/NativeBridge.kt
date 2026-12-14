@@ -103,6 +103,31 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
     }
 
     @JavascriptInterface
+    fun launchPackage(pkg: String): Boolean {
+        val launch = context.packageManager.getLaunchIntentForPackage(pkg) ?: return false
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        main {
+            try { context.startActivity(launch) } catch (e: Exception) {}
+        }
+        return true
+    }
+
+    @JavascriptInterface
+    fun clickTextInApp(text: String): Boolean =
+        JarvisAccessibilityService.instance?.clickByText(text) ?: false
+
+    @JavascriptInterface
+    fun typeIntoField(text: String): Boolean =
+        JarvisAccessibilityService.instance?.typeText(text) ?: false
+
+    @JavascriptInterface
+    fun screenText(): String =
+        JarvisAccessibilityService.instance?.screenText(2000) ?: ""
+
+    @JavascriptInterface
+    fun pressBack(): Boolean = JarvisAccessibilityService.instance?.globalBack() ?: false
+
+    @JavascriptInterface
     fun openUrl(url: String) {
         main {
             try {
