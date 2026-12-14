@@ -200,7 +200,7 @@ window.Voice = (function () {
   }
 
   function geminiSpeak(text, opts) {
-    var key = opts.apiKey;
+    var key = opts.ttsKey || opts.apiKey;
     var clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!key || !clean || !window.fetch) return Promise.resolve(false);
     var body = {
@@ -238,7 +238,7 @@ window.Voice = (function () {
     var now = Date.now();
     if (clean === lastSpoken.text && now - lastSpoken.at < 2500) return Promise.resolve(true);
     lastSpoken = { text: clean, at: now };
-    if (opts.engine === 'gemini') {
+    if (opts.engine === 'gemini' && (opts.ttsKey || opts.apiKey)) {
       seq++;
       try { if (synth) synth.cancel(); } catch (e) {}
       stopAudio();

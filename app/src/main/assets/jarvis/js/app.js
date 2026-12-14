@@ -23,7 +23,8 @@
     outfit: 'pink',
     avatarBg: 'night',
     ttsEngine: 'device',
-    geminiVoice: 'Kore'
+    geminiVoice: 'Kore',
+    ttsKey: ''
   };
 
   function read(key, fallback) {
@@ -265,6 +266,7 @@
       pitch: Number(cfg.pitch) || 1.3,
       engine: cfg.ttsEngine || 'device',
       geminiVoice: cfg.geminiVoice || 'Kore',
+      ttsKey: cfg.ttsKey || '',
       apiKey: cfg.apiKey || ''
     }).then(function (ok) {
       if (my === speakSeq && phase === 'speaking') setPhase('idle');
@@ -595,6 +597,7 @@
     $('#apiKey').value = cfg.apiKey || '';
     if ($('#ttsEngine')) $('#ttsEngine').value = cfg.ttsEngine || 'device';
     if ($('#geminiVoice')) $('#geminiVoice').value = cfg.geminiVoice || 'Kore';
+    if ($('#ttsKey')) $('#ttsKey').value = cfg.ttsKey || '';
     syncVoiceFields();
     $('#sttLang').value = cfg.sttLang || 'bn-BD';
     $('#city').value = cfg.city || '';
@@ -641,6 +644,7 @@
       avatarBg: $('#avatarBg') ? $('#avatarBg').value : 'night',
       ttsEngine: $('#ttsEngine') ? $('#ttsEngine').value : 'device',
       geminiVoice: $('#geminiVoice') ? $('#geminiVoice').value : 'Kore',
+      ttsKey: $('#ttsKey') ? cleanAscii($('#ttsKey').value) : '',
       voiceOut: cfg.voiceOut
     };
   }
@@ -1174,6 +1178,7 @@
         rate: Number($('#rate').value) || 1, pitch: pitch,
         engine: $('#ttsEngine') ? $('#ttsEngine').value : 'device',
         geminiVoice: $('#geminiVoice') ? $('#geminiVoice').value : 'Kore',
+        ttsKey: $('#ttsKey') ? $('#ttsKey').value.trim() : '',
         apiKey: $('#apiKey') ? $('#apiKey').value.trim() : (cfg.apiKey || '')
       });
       if (spoken && spoken.then) spoken.then(function () {

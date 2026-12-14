@@ -3,6 +3,7 @@ package com.antigem.jarvis
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -50,6 +51,27 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
 
     private fun main(block: () -> Unit) {
         Handler(Looper.getMainLooper()).post(block)
+    }
+
+    private var savedSystemVol = -1
+    private var savedNotifVol = -1
+    private fun muteBeeps() {
+        try {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (savedSystemVol < 0) savedSystemVol = am.getStreamVolume(AudioManager.STREAM_SYSTEM)
+            if (savedNotifVol < 0) savedNotifVol = am.getStreamVolume(AudioManager.STREAM_NOTIFICATION)
+            am.setStreamVolume(AudioManager.STREAM_SYSTEM, 0, 0)
+            am.setStreamVolume(AudioManager.STREAM_NOTIFICATION, 0, 0)
+        } catch (e: Exception) {}
+    }
+    private fun restoreBeeps() {
+        try {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (savedSystemVol >= 0) am.setStreamVolume(AudioManager.STREAM_SYSTEM, savedSystemVol, 0)
+            if (savedNotifVol >= 0) am.setStreamVolume(AudioManager.STREAM_NOTIFICATION, savedNotifVol, 0)
+        } catch (e: Exception) {}
+        savedSystemVol = -1
+        savedNotifVol = -1
     }
 
     @JavascriptInterface
@@ -217,8 +239,9 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
                     override fun onEndOfSpeech() {}
-                    override fun onError(error: Int) { emit("", true, "error:$error") }
+                    override fun onError(error: Int) { restoreBeeps(); emit("", true, "error:$error") }
                     override fun onResults(results: Bundle?) {
+                        restoreBeeps()
                         val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         emit(list?.firstOrNull() ?: "", true, null)
                     }
@@ -235,6 +258,7 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
                     putExtra(RecognizerIntent.EXTRA_PROMPT, "জার্ভিস শুনছে…")
                 }
                 recognizer?.startListening(intent)
+                muteBeeps()
             } catch (e: Exception) {
                 emit("", true, "error:" + e.message)
             }
@@ -245,6 +269,7 @@ class NativeBridge(private val activity: Activity, private val webView: WebView)
     fun stopVoiceInput() {
         activity.runOnUiThread {
             try { recognizer?.stopListening() } catch (e: Exception) {}
+            restoreBeeps()
         }
     }
 

@@ -30,6 +30,23 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        // keep the screen awake while JARVIS is in use and allow use from the lock screen
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (android.os.Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+        }
+        try {
+            (getSystemService(android.app.KeyguardManager::class.java))
+                ?.requestDismissKeyguard(this, null)
+        } catch (e: Exception) {}
+
         webView = findViewById(R.id.webView)
         status = findViewById(R.id.status)
 
