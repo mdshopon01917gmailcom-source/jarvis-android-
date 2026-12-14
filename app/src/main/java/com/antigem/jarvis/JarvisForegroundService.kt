@@ -63,6 +63,10 @@ class JarvisForegroundService : Service() {
             this, 1, Intent(this, MainActivity::class.java).putExtra("voice", true),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val stopService = PendingIntent.getService(
+            this, 2, Intent(this, JarvisForegroundService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification = NotificationCompat.Builder(this, CHANNEL)
             .setContentTitle("JARVIS শুনছে")
             .setContentText("“Hey JARVIS” বলুন — লোগো ছাড়াই ডাকতে পারবেন")
@@ -70,6 +74,7 @@ class JarvisForegroundService : Service() {
             .setOngoing(true)
             .setContentIntent(open)
             .addAction(0, "🎙 কথা বলুন", talk)
+            .addAction(0, "⏹ বন্ধ করুন", stopService)
             .build()
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
@@ -117,6 +122,8 @@ class JarvisForegroundService : Service() {
     private fun listen() {
         if (stopped) return
         if (appVisible) {
+            try { recognizer?.destroy() } catch (e: Exception) {}
+            recognizer = null
             handler.postDelayed({ listen() }, 1500)
             return
         }
@@ -151,7 +158,13 @@ class JarvisForegroundService : Service() {
         restartSoon()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        return START_STICKY
+    }
 
     override fun onDestroy() {
         stopped = true
@@ -166,6 +179,7 @@ class JarvisForegroundService : Service() {
 
     companion object {
         const val CHANNEL = "jarvis_bg"
+        const val ACTION_STOP = "com.antigem.jarvis.STOP_LISTENING"
 
         @Volatile
         var appVisible = false
