@@ -1048,8 +1048,12 @@ window.Brain = (function () {
     messages.push({ role: 'user', content: text });
 
     var models = [cfg.model || 'gpt-4o-mini'];
-    if (cfg.provider === 'gemini') {
+    if (cfg.provider === 'gemini' && base.indexOf('generativelanguage.googleapis.com') !== -1) {
       ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest'].forEach(function (m) {
+        if (models.indexOf(m) === -1) models.push(m);
+      });
+    } else if (base.indexOf('openrouter.ai') !== -1) {
+      ['meta/muse-ember-1.1:free', 'nvidia/nemotron-3.5-lightning:free'].forEach(function (m) {
         if (models.indexOf(m) === -1) models.push(m);
       });
     }
